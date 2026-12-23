@@ -38,3 +38,6 @@ To swap a picture, upload a new one with the same file name.
 
 ## Where results go
 Results are saved in the player's browser and sent to the Firestore database named in `cloud.js`. Players can read only their own. Leaders open **Results** and choose **Leader sign-in**. The list of leader addresses lives in the Firestore rules, in the Firebase console, and never in this repository.
+
+## School links
+Add `?school=` and a short code to the address, such as `https://cesaundersedd.github.io/ParaElementary/?school=lincoln-elementary`. Everyone who plays through that link is tagged with that school. Leaders can make these links at the bottom of the **Results** page, and filter every report by school. If you embed the game on another site, put the school link in the `src`.

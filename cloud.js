@@ -13,7 +13,8 @@ window.CLOUD = (() => {
   const SDK = 'https://www.gstatic.com/firebasejs/11.0.1/firebase-';
   let A, F, leaderAuth, leaderDb;
 
-  // Each document holds one text field, because Firestore can't store lists inside lists
+  // The full results sit in one text field, because Firestore can't store lists inside lists.
+  // The other fields (school, names, last_score...) are there so people can read them in the console.
   const unpack = s => ({ id: s.id, exists: typeof s.exists === 'function' ? s.exists() : true, data: () => { try { return JSON.parse(s.data()?.json || '{}'); } catch { return {}; } } });
 
   async function start() {
@@ -32,7 +33,7 @@ window.CLOUD = (() => {
       me: auth.currentUser.uid,
       boss: !!leaderAuth.currentUser && await allowed(),
       db: {
-        doc: p => ({ get: async () => unpack(await F.getDoc(F.doc(pdb, p))), set: v => F.setDoc(F.doc(pdb, p), { json: JSON.stringify(v), at: F.serverTimestamp() }) }),
+        doc: p => ({ get: async () => unpack(await F.getDoc(F.doc(pdb, p))), set: (v, info) => F.setDoc(F.doc(pdb, p), { ...info, json: JSON.stringify(v), at: F.serverTimestamp() }) }),
         collection: c => ({ get: async () => ({ docs: (await F.getDocs(F.collection(leaderDb, c))).docs.map(unpack) }) })
       }
     };

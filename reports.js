@@ -15,15 +15,66 @@ window.REPORTS = (() => {
   const cell = v => { v = v == null ? '' : v; if (typeof v === 'string') { if (/^[=+\-@\t\r]/.test(v)) v = "'" + v; if (/[",\n\r]/.test(v)) v = `"${v.replace(/"/g, '""')}"`; } return v; };
   const csv = rows => '\ufeff' + rows.map(r => r.map(cell).join(',')).join('\r\n') + '\r\n';
   const summaryCSV = runs => { const tags = skills(runs).map(s => s.tag).sort();
-    return csv([['run_id', 'name_or_id', 'grade_level', 'started', 'finished', 'active_minutes', 'scenario_score', 'scenario_max', 'scenario_percent', 'checks_right_first_try', 'checks_total', 'cues_read_right', 'cues_total', 'rushed_prompts', ...tags.map(t => 'avg_' + t.toLowerCase().replace(/\W+/g, '_'))],
-      ...runs.map(r => { const s = sum(r), k = Object.fromEntries(skills([r]).map(x => [x.tag, x.avg])); return [r.id, r.who || 'Unnamed', gname(r.g), stamp(r.t0), stamp(r.t1), s.min, s.score, s.max, Math.round(s.score / s.max * 1000) / 10, s.first, s.checks, s.cues ? s.cuesOk : '', s.cues || '', r.rush ?? '', ...tags.map(t => k[t] == null ? '' : Math.round(k[t] * 100) / 100)]; })]); };
-  const detailCSV = runs => csv([['run_id', 'name_or_id', 'grade_level', 'finished', 'item_type', 'item', 'item_number', 'skill', 'handbook_section', 'question', 'answer_chosen', 'score', 'max_score', 'best_answer', 'attempts', 'seconds_to_answer', 'seconds_on_feedback'],
-    ...runs.flatMap(r => { const h = [r.id, r.who || 'Unnamed', gname(r.g), stamp(r.t1)];
+    return csv([['run_id', 'name_or_id', 'school', 'grade_level', 'started', 'finished', 'active_minutes', 'scenario_score', 'scenario_max', 'scenario_percent', 'checks_right_first_try', 'checks_total', 'cues_read_right', 'cues_total', 'rushed_prompts', ...tags.map(t => 'avg_' + t.toLowerCase().replace(/\W+/g, '_'))],
+      ...runs.map(r => { const s = sum(r), k = Object.fromEntries(skills([r]).map(x => [x.tag, x.avg])); return [r.id, r.who || 'Unnamed', r.school || '', gname(r.g), stamp(r.t0), stamp(r.t1), s.min, s.score, s.max, Math.round(s.score / s.max * 1000) / 10, s.first, s.checks, s.cues ? s.cuesOk : '', s.cues || '', r.rush ?? '', ...tags.map(t => k[t] == null ? '' : Math.round(k[t] * 100) / 100)]; })]); };
+  const detail = runs => [['run_id', 'name_or_id', 'school', 'grade_level', 'finished', 'item_type', 'item', 'item_number', 'skill', 'handbook_section', 'question', 'answer_chosen', 'score', 'max_score', 'best_answer', 'attempts', 'seconds_to_answer', 'seconds_on_feedback'],
+    ...runs.flatMap(r => { const h = [r.id, r.who || 'Unnamed', r.school || '', gname(r.g), stamp(r.t1)];
       return [...checks(r).map(c => [...h, 'handbook_check', c.s.name, 1, 'Handbook knowledge', c.s.check.ref, c.s.check.q, c.first, c.tries === 1 ? 1 : 0, 1, c.right, c.tries, c.sec, '']),
         ...Object.entries(r.cu || {}).filter(([, c]) => window.CUES[c[0]]).map(([id, c]) => { const q = window.CUES[c[0]], L = { wait: 'Keep waiting', help: 'Help now' }, st = LV()[r.g].stations.find(s => s.id === id); return [...h, 'student_cue', st?.name || id, 1, 'Reading the student', q[3], q[1].replaceAll('{kid}', st?.kid || 'The student'), c[1] ? L[q[0]] : L[q[0] === 'wait' ? 'help' : 'wait'], c[1], 1, L[q[0]], 1, c[2], '']; }),
-        ...decisions(r).map(d => [...h, 'scenario', d.s.title, d.n + 1, d.q.tag, d.q.ref, d.q.q, d.pick, d.score, 4, d.best, 1, d.sec, d.fb])]; })]);
+        ...decisions(r).map(d => [...h, 'scenario', d.s.title, d.n + 1, d.q.tag, d.q.ref, d.q.q, d.pick, d.score, 4, d.best, 1, d.sec, d.fb])]; })];
+  const detailCSV = runs => csv(detail(runs));
 
-  const openCSV = list => csv([['name_or_id', 'grade_level', 'last_played', 'students_independent', 'students_total', 'scenarios_done', 'scenarios_total', 'stations_open', 'newest_station', 'active_minutes', 'rushed_prompts'], ...list.map(o => [o.who || 'Unnamed', gname(o.g), stamp(o.t1), o.ind, 8, o.sc, 3, o.open, LV()[o.g].stations[o.open - 1]?.name || '', o.act, o.rush])]);
+  const openCSV = list => csv([['name_or_id', 'school', 'grade_level', 'last_played', 'students_independent', 'students_total', 'scenarios_done', 'scenarios_total', 'stations_open', 'newest_station', 'active_minutes', 'rushed_prompts'], ...list.map(o => [o.who || 'Unnamed', o.school || '', gname(o.g), stamp(o.t1), o.ind, 8, o.sc, 3, o.open, LV()[o.g].stations[o.open - 1]?.name || '', o.act, o.rush])]);
+
+  // ---- Excel ----
+  let xl;
+  const excel = () => xl ||= new Promise((ok, no) => { const s = document.createElement('script'); s.src = 'https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js'; s.onload = () => ok(window.ExcelJS); s.onerror = () => { xl = null; no(new Error('Excel library did not load')); }; document.head.append(s); });
+  const when = t => { if (!t) return ''; const d = new Date(t); return new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate(), d.getHours(), d.getMinutes())); };   // Excel has no time zones, so keep local clock time
+  async function workbook(runs, opn, scope) {
+    const X = await excel(), wb = new X.Workbook(); wb.creator = 'Para Elementary'; wb.created = new Date();
+    const P = '0%', D = 'mmm d, yyyy h:mm AM/PM', NAVY = 'FF16365F', RED = 'FFF8D9D2', wrap = { wrapText: true, vertical: 'top' };
+    // cols: [heading, width, number format, wrap text]
+    const sheet = (name, cols, rows) => {
+      const ws = wb.addWorksheet(name, { views: [{ state: 'frozen', ySplit: 1 }], pageSetup: { orientation: 'landscape', fitToPage: true, fitToWidth: 1, fitToHeight: 0 } });
+      ws.columns = cols.map(([header, width, numFmt, w]) => ({ header, width, style: { ...(numFmt ? { numFmt } : {}), alignment: w ? wrap : { vertical: 'top' } } }));
+      rows.forEach(r => ws.addRow(r.map(v => v === '' || v === undefined ? null : v)));
+      const h = ws.getRow(1); h.height = 48; h.eachCell(c => { c.font = { bold: true, color: { argb: 'FFFFFFFF' } }; c.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: NAVY } }; c.alignment = { wrapText: true, vertical: 'middle' }; });
+      if (rows.length) ws.autoFilter = { from: { row: 1, column: 1 }, to: { row: rows.length + 1, column: cols.length } };
+      return ws;
+    };
+    const S = runs.map(sum), sk = skills(runs), tot = (a, f) => a.reduce((x, y) => x + f(y), 0), frac = (a, b) => b ? a / b : '';
+    const ppl = {}, person = r => ppl[`${r.school}|${(r.who || '').toLowerCase()}`] ||= { who: r.who || 'Unnamed', school: r.school || '', s: [], runs: [], open: 0, last: 0 };
+    runs.forEach((r, i) => { const p = person(r); p.s.push(S[i]); p.runs.push(r); p.last = Math.max(p.last, r.t1); });
+    opn.forEach(o => { const p = person(o); p.open++; p.last = Math.max(p.last, o.t1); });
+    const people = Object.values(ppl).sort((a, b) => a.school.localeCompare(b.school) || a.who.localeCompare(b.who, undefined, { numeric: true }));
+
+    const o = wb.addWorksheet('Overview', { pageSetup: { orientation: 'landscape', fitToPage: true, fitToWidth: 1, fitToHeight: 0 } }); o.columns = [{ width: 38 }, { width: 24 }, { width: 60 }];
+    o.addRow(['Para Elementary results']).font = { bold: true, size: 18, color: { argb: NAVY } };
+    o.addRow([scope[0].toUpperCase() + scope.slice(1)]); o.addRow([`Made ${stamp(Date.now())}`]); o.addRow([]);
+    const line = (a, b, f, c) => { const r = o.addRow([a, b === '' ? 'No data yet' : b, c || null]); r.getCell(1).font = { bold: true }; r.getCell(2).alignment = { horizontal: 'left' }; if (f) r.getCell(2).numFmt = f; r.getCell(3).alignment = wrap; };
+    line('People', people.length); line('Classrooms finished', runs.length); line('Classrooms in progress', opn.length);
+    line('Average scenario score', frac(tot(S, s => s.score), tot(S, s => s.max)), P, 'Special scenarios, scored 1 to 4 on each decision');
+    line('Handbook checks right first time', frac(tot(S, s => s.first), tot(S, s => s.checks)), P);
+    line('Student cues read correctly', frac(tot(S, s => s.cuesOk), tot(S, s => s.cues)), P, 'Knowing when to wait and when to step in');
+    line('Rushed prompts per finished classroom', frac(tot(runs, r => r.rush || 0), runs.length), '0.0');
+    if (sk[0]) line('Lowest-scoring skill', sk[0].tag, '', `Average ${sk[0].avg.toFixed(1)} of 4, from ${sk[0].n} answer${sk[0].n === 1 ? '' : 's'}`);
+    o.addRow([]); o.addRow(['Please read']).font = { bold: true, color: { argb: NAVY } };
+    ['These are training results, not a formal evaluation. The scores have not been validated for judging staff.', 'Averages based on only a few answers can swing widely. Check the number of answers before drawing conclusions.', 'Contains staff information. Share it only with people who need it. In a small group, people may be recognizable even without names.'].forEach(s => { const r = o.addRow([s]); o.mergeCells(r.number, 1, r.number, 3); r.getCell(1).alignment = wrap; r.height = 32; });
+
+    const ks = sheet('Skills', [['Skill', 28], ['Average score (of 4)', 16, '0.00'], ['Answers', 12], ['Best practice answers', 16, P]], sk.map(k => { const v = runs.flatMap(decisions).filter(d => d.q.tag === k.tag); return [k.tag, k.avg, k.n, v.filter(d => d.score === 4).length / v.length]; }));
+    ks.eachRow((r, i) => { if (i > 1 && r.getCell(2).value < 3) r.getCell(2).fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: RED } }; });
+    if (sk.length) { ks.addRow([]); ks.addRow(['Shaded averages are under 3.']); }
+    sheet('People', [['Name or ID', 26], ['School', 26], ['Classrooms finished', 13], ['In progress', 11], ['Grades finished', 34, '', 1], ['Average scenario score', 14, P], ['Checks right first time', 14, P], ['Cues read correctly', 13, P], ['Rushed prompts', 12], ['Active minutes', 11], ['Last played', 22, D]],
+      people.map(p => [p.who, p.school, p.s.length, p.open, [...new Set(p.runs.map(r => gname(r.g)))].join(', '), frac(tot(p.s, s => s.score), tot(p.s, s => s.max)), frac(tot(p.s, s => s.first), tot(p.s, s => s.checks)), frac(tot(p.s, s => s.cuesOk), tot(p.s, s => s.cues)), p.runs.length ? tot(p.runs, r => r.rush || 0) : '', p.s.length ? tot(p.s, s => s.min || 0) : '', when(p.last)]));
+    sheet('Finished classrooms', [['Name or ID', 26], ['School', 26], ['Grade', 18], ['Finished', 22, D], ['Active minutes', 11], ['Scenario points', 11], ['Points possible', 11], ['Scenario score', 11, P], ['Checks right first time', 13], ['Checks total', 10], ['Cues read correctly', 12], ['Cues total', 10], ['Rushed prompts', 11]],
+      runs.map((r, i) => { const s = S[i]; return [r.who || 'Unnamed', r.school, gname(r.g), when(r.t1), s.min ?? '', s.score, s.max, frac(s.score, s.max), s.first, s.checks, s.cues ? s.cuesOk : '', s.cues || '', r.rush ?? '']; }));
+    const kind = { handbook_check: 'Handbook check', student_cue: 'Student cue', scenario: 'Special scenario' };
+    sheet('Every answer', [['Name or ID', 22], ['School', 22], ['Grade', 16], ['Type', 16], ['Station or scenario', 24, '', 1], ['Question number', 10], ['Skill', 22], ['Handbook section', 10], ['Question', 55, '', 1], ['Answer chosen', 45, '', 1], ['Score', 8], ['Out of', 8], ['Best answer', 45, '', 1], ['Tries', 7], ['Seconds to answer', 10], ['Seconds on feedback', 10]],
+      detail(runs).slice(1).map(d => [d[1], d[2], d[3], kind[d[5]], ...d.slice(6)]));
+    sheet('In progress', [['Name or ID', 26], ['School', 26], ['Grade', 18], ['Last played', 22, D], ['Students independent (of 8)', 14], ['Scenarios done (of 3)', 13], ['Newest station', 22], ['Active minutes', 11], ['Rushed prompts', 11]],
+      opn.map(x => [x.who || 'Unnamed', x.school, gname(x.g), when(x.t1), +x.ind, +x.sc, LV()[x.g].stations[x.open - 1]?.name || '', +x.act, x.rush ?? '']));
+    return new Blob([await wb.xlsx.writeBuffer()], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
+  }
 
   // ---- PDF ----
   let lib;
@@ -41,7 +92,7 @@ window.REPORTS = (() => {
   }
   async function runPDF(r) {
     const p = page(await jspdf()), s = sum(r), dec = decisions(r), ch = checks(r);
-    p.head(`${r.who || 'Unnamed'}: ${gname(r.g)}`, `Para Elementary training results, finished ${stamp(r.t1)}`);
+    p.head(`${r.who || 'Unnamed'}: ${gname(r.g)}`, `Para Elementary training results${r.school && r.school !== 'No school' ? ', ' + r.school : ''}, finished ${stamp(r.t1)}`);
     p.text(`Special scenarios: ${s.score} of ${s.max}`, { size: 17, bold: true, color: NAVY, gap: 2 });
     p.text(`Handbook checks right the first time: ${s.first} of ${s.checks}${s.cues ? `. Student cues read correctly: ${s.cuesOk} of ${s.cues}` : ''}${r.rush != null ? `. Rushed prompts: ${r.rush}` : ''}${s.min ? `. Active time: about ${s.min} minute${s.min === 1 ? '' : 's'}` : ''}.`, { gap: 12 });
     p.text('Score by skill (average, out of 4)', { size: 13, bold: true, color: NAVY });
@@ -66,5 +117,5 @@ window.REPORTS = (() => {
     if (opn.length) { p.y += 18; p.room(70); p.text('In progress (not in the averages)', { size: 13, bold: true, color: NAVY, gap: 2 }); row(['Last played', 'Name or ID', 'Grade', 'Independent', 'Scenes', 'Min'], true); opn.forEach(o => row([stamp(o.t1).slice(0, 10), o.who || 'Unnamed', gname(o.g), `${o.ind} of 8`, `${o.sc}/3`, o.act])); }
     p.foot(); return p.d.output('blob');
   }
-  return { sum, skills, decisions, gname, stamp, summaryCSV, detailCSV, openCSV, runPDF, teamPDF };
+  return { sum, skills, decisions, gname, stamp, summaryCSV, detailCSV, openCSV, workbook, runPDF, teamPDF };
 })();

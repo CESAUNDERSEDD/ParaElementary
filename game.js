@@ -3,7 +3,7 @@ const $ = id => document.getElementById(id), LV = { k: window.KINDER, ...window.
 const esc = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
 const self = !window.claude?.use;            // running on an ordinary website
 const cloud = self && window.CLOUD || null;  // sends results to Firestore, see cloud.js
-const ASK = cloud ? 3 : 2;                   // which version of the data notice a player has agreed to
+const ASK = cloud ? 4 : 2;                   // which version of the data notice a player has agreed to
 const KEY = 'para-elementary-v1';   // keep: saved games live under this name
 const COST = window.KINDER.stations.map(s => s.cost);
 let K = LV.k, P;   // K is the open classroom's content, P is this player's progress in it
@@ -16,7 +16,10 @@ const RETRY = 8;             // seconds to read feedback before retrying a check
 const LEVELS = ['Verbal prompts', 'Gestural prompts', 'Visual prompts', 'Independent'];
 
 const freshLevel = () => ({ id: uid(), rush: 0, last: 0, pts: 0, done: false, ck: {}, sc: {}, cues: {}, t0: 0, act: 0, st: COST.map((c, i) => ({ open: i === 0, lvl: 0, ok: 0 })) });
-const fresh = () => ({ v: 2, screen: 'title', grade: 'k', who: '', asked: false, welcomed: false, roomIntro: false, lv: {}, runs: [], saves: {}, gone: [] });
+const fresh = () => ({ v: 2, screen: 'title', grade: 'k', who: '', asked: false, welcomed: false, roomIntro: false, lv: {}, runs: [], saves: {}, gone: [], school: '' });
+// A school link ends in ?school=code. The code tags every result played through it.
+const codeOf = s => String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f'’.]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 40);
+const sname = c => c ? String(c).split('-').map(w => w[0]?.toUpperCase() + w.slice(1)).join(' ') : 'No school';
 const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
 let G = fresh(), busy = {}, dlgOpen = null, cur = 'handbook', sec = null, saveCap = null;
 
@@ -33,7 +36,7 @@ const load = d => {
 const level = g => { G.grade = g; K = LV[g]; P = G.lv[g] ||= freshLevel(); P.cues ||= {}; P.id ||= uid(); P.rush ||= 0; };
 const started = p => !!p && !p.done && (p.pts > 0 || p.st.some(x => x.ok || x.lvl));
 const tally = p => ({ ind: p.st.filter(x => x.lvl === 3).length, sc: Object.values(p.sc).filter(s => s.done).length });
-const makeRun = (g, p) => ({ id: uid(), g, who: G.who, t0: p.t0 || null, t1: Date.now(), act: p.act, sc: Object.fromEntries(Object.entries(p.sc).map(([k, s]) => [k, s.a])), ck: Object.fromEntries(Object.entries(p.ck).map(([k, c]) => [k, [c.n, c.first, c.t]])), cu: p.cues || {}, rush: p.rush || 0 });
+const makeRun = (g, p) => ({ id: uid(), g, who: G.who, school: p.school ?? G.school, t0: p.t0 || null, t1: Date.now(), act: p.act, sc: Object.fromEntries(Object.entries(p.sc).map(([k, s]) => [k, s.a])), ck: Object.fromEntries(Object.entries(p.ck).map(([k, c]) => [k, [c.n, c.first, c.t]])), cu: p.cues || {}, rush: p.rush || 0 });
 
 // ---- Moving around ----
 let booted = false;
@@ -46,7 +49,7 @@ function go(id) {
   $('lobbyImg').style.cssText = '';
   if (id === 'lobby' && !G.welcomed) setTimeout(welcome, 500);
   if (id === 'hall') { drawHall(); $('door-' + G.grade).scrollIntoView({ inline: 'center', block: 'nearest' }); if (from === 'room') leftNote(); }
-  if (id === 'room') { level(G.grade); drawRoom(); const enter = () => { if (!G.roomIntro) roomIntro(); else if (started(P) && (from === 'hall' || from === 'load')) welcomeBack(); else say(P.done ? 'Everyone here is independent. You can look at your results or start over.' : started(P) ? 'Your students are where you left them.' : firstLine()); }; if (G.asked !== ASK) checkIn('first', enter); else enter(); if (!P.t0) { P.t0 = Date.now(); save(); } }
+  if (id === 'room') { level(G.grade); drawRoom(); const enter = () => { if (!G.roomIntro) roomIntro(); else if (started(P) && (from === 'hall' || from === 'load')) welcomeBack(); else say(P.done ? 'Everyone here is independent. You can look at your results or start over.' : started(P) ? 'Your students are where you left them.' : firstLine()); }; if (G.asked !== ASK) checkIn('first', enter); else enter(); if (!P.t0) { P.t0 = Date.now(); P.school = G.school; save(); } }
   if (id === 'results') drawResults();
   if (id === 'library') drawLib();
 }
@@ -83,7 +86,7 @@ function switchTo(name) {   // each person on a shared computer keeps their own 
 }
 function checkIn(mode, next) {
   const title = { first: 'Who is playing?', fix: 'Fix your name', switch: 'Who is playing now?' }[mode];
-  open(JOSH(2), `<h2 id="dh">${title}</h2><p>${mode === 'switch' ? 'Your own classrooms will be waiting, or you will get a fresh start. The last player’s work is saved.' : 'Use your name or a staff ID.'}</p><form id="cf"><input class="in" id="who1" maxlength="60" autocomplete="off" aria-label="Name or staff ID"><p class="note">${self && !cloud ? 'Your progress, answers, scores and times are saved under this name in this browser only. You can download a copy to share.' : 'As you play, your progress, answers, scores and times are saved under this name, including classrooms you don’t finish. The people who manage this site can see them.'}</p><div class="acts"><button class="btn">Continue</button>${mode === 'fix' ? '' : '<button class="btn alt" type="button" id="skip">Play without a name</button>'}${mode === 'first' ? '' : '<button class="btn alt" type="button" id="no">Cancel</button>'}</div></form>`, true);
+  open(JOSH(2), `<h2 id="dh">${title}</h2><p>${mode === 'switch' ? 'Your own classrooms will be waiting, or you will get a fresh start. The last player’s work is saved.' : 'Use your name or a staff ID.'}${G.school ? ` Playing with <b>${esc(sname(G.school))}</b>.` : ''}</p><form id="cf"><input class="in" id="who1" maxlength="60" autocomplete="off" aria-label="Name or staff ID"><p class="note">${self && !cloud ? 'Your progress, answers, scores and times are saved under this name in this browser only. You can download a copy to share.' : 'As you play, your progress, answers, scores and times are saved under this name, including classrooms you don’t finish. The people who run this training can see them' + (cloud ? ' and may share them with your school’s leaders.' : '.')}</p><div class="acts"><button class="btn">Continue</button>${mode === 'fix' ? '' : '<button class="btn alt" type="button" id="skip">Play without a name</button>'}${mode === 'first' ? '' : '<button class="btn alt" type="button" id="no">Cancel</button>'}</div></form>`, true);
   $('who1').value = mode === 'switch' ? '' : G.who;
   const done = name => {
     if (mode === 'switch') { if (!name || name.toLowerCase() !== G.who.toLowerCase()) switchTo(name); }
@@ -271,7 +274,7 @@ function results(run) {
   $('ok').onclick = () => { close(); go('hall'); };
   $('again').onclick = restart;
 }
-const recNote = run => { if ($('rec')) { $('rec').dataset.run = run.id; $('rec').textContent = run.sent ? 'Recorded. The people who manage this site can see it.' : cloud ? 'Saved in this browser. It will be sent when you’re connected.' : 'Saved in this browser. Download a copy if someone else needs to see it.'; } };
+const recNote = run => { if ($('rec')) { $('rec').dataset.run = run.id; $('rec').textContent = run.sent ? 'Recorded. The people who run this training can see it.' : cloud ? 'Saved in this browser. It will be sent when you’re connected.' : 'Saved in this browser. Download a copy if someone else needs to see it.'; } };
 const nm = r => `Para Elementary ${REP.gname(r.g)} ${(r.who || 'Unnamed').replace(/[^\p{L}\p{N} ._-]/gu, '')} ${REP.stamp(r.t1).slice(0, 10)}`;
 function restart() { G.gone = [...G.gone, P.id].slice(-50); G.lv[G.grade] = freshLevel(); G.welcomed = G.roomIntro = true; close(); go('room'); }
 $('how').onclick = roomIntro;
@@ -289,14 +292,17 @@ let db = null, me = null, boss = false, team = null, syncing = null;
 // Classrooms that were started but not finished, for everyone who plays in this browser
 const players = () => [{ who: G.who, lv: G.lv }, ...Object.values(G.saves)];
 const doneIds = () => players().flatMap(s => Object.values(s.lv)).filter(p => p.done && p.id).map(p => p.id);
-const openList = (all = players()) => all.flatMap(s => Object.entries(s.lv).filter(([, p]) => started(p) && p.id).map(([g, p]) => { const t = tally(p); return { id: p.id, g, who: s.who, ind: t.ind, sc: t.sc, open: p.st.filter(x => x.open).length, act: Math.round(p.act / 60), t1: p.last || p.t0 || 0, rush: p.rush || 0 }; }));
+const openList = (all = players()) => all.flatMap(s => Object.entries(s.lv).filter(([, p]) => started(p) && p.id).map(([g, p]) => { const t = tally(p); return { id: p.id, g, who: s.who, school: p.school ?? G.school, ind: t.ind, sc: t.sc, open: p.st.filter(x => x.open).length, act: Math.round(p.act / 60), t1: p.last || p.t0 || 0, rush: p.rush || 0 }; }));
 function sync() { if (cloud && !db) connect(); return syncing = (syncing || Promise.resolve()).then(async () => {
   if (!db || !me || G.asked !== ASK) return;
   const todo = G.runs.filter(r => !r.sent), open = openList(), sig = JSON.stringify(open); if (!todo.length && sig === G.openSig) return;
   const ref = db.doc('runs/' + me), snap = await ref.get(), old = snap.exists ? snap.data().plays || [] : [], ids = new Set(todo.map(r => r.id));
   const here = new Set([...open.map(o => o.id), ...G.gone, ...doneIds()]), others = (snap.exists && snap.data().open || []).filter(o => !here.has(o.id));
   const clean = todo.map(({ sent, ...r }) => r);
-  await ref.set({ plays: [...old.filter(r => !ids.has(r.id)), ...clean].slice(-100), open: [...others, ...open].slice(-60) }); G.openSig = sig;
+  const plays = [...old.filter(r => !ids.has(r.id)), ...clean].slice(-100), opens = [...others, ...open].slice(-60), lastRun = plays.filter(r => LV[r.g]).sort((a, b) => b.t1 - a.t1)[0], ls = lastRun && REP.sum(lastRun);
+  const info = { school: G.school, names: [...new Set([...plays, ...opens].map(r => r.who || 'Unnamed'))].slice(0, 40), finished: plays.length, in_progress: opens.length, last_level: lastRun ? REP.gname(lastRun.g) : '', last_score: ls ? `${ls.score} of ${ls.max}` : '' };
+  const body = { plays, open: opens };
+  await (cloud ? ref.set(body, info) : ref.set(body)); G.openSig = sig;
   todo.forEach(r => { r.sent = true; }); save();
   const n = $('rec'), r = n && G.runs.find(x => x.id === n.dataset.run); if (r) recNote(r);
   if (G.screen === 'results') drawResults();
@@ -325,40 +331,58 @@ async function file(name, make, msg) {
 }
 
 // ---- Results page ----
-let filter = 'all', teamOpen = [];
+let filter = 'all', teamOpen = [], school = 'all', anon = false;
 async function drawResults() {
   const box = $('rsBody');
   if (boss && db) { try { const s = await db.collection('runs').get(); team = s.docs.flatMap(d => d.data().plays || []); teamOpen = s.docs.flatMap(d => d.data().open || []); } catch { team = null; } } else team = null;
+  if (!team) school = 'all';
   const own = team ? G.runs : mine(), seen = new Set((team || []).map(r => r.id));
   const all = (team ? [...team, ...own.filter(r => !seen.has(r.id))] : own).filter(r => LV[r.g] && r.sc && r.ck).sort((a, b) => b.t1 - a.t1);
-  const runs = filter === 'all' ? all : all.filter(r => r.g === filter);
   const shown = openList(team ? undefined : [{ who: G.who, lv: G.lv }]), have = new Set([...shown.map(o => o.id), ...G.gone, ...doneIds()]);
-  const opn = (team ? [...shown, ...teamOpen.filter(o => !have.has(o.id))] : shown).filter(o => LV[o.g] && (filter === 'all' || o.g === filter)).sort((a, b) => b.t1 - a.t1);
-  const last = o => LV[o.g].stations[o.open - 1]?.name || '';
-  const openHTML = opn.length ? `<div class="panel"><h3>In progress</h3><p class="note">Started but not finished. These aren’t in the skill averages.</p><div class="scroll"><table class="tb"><thead><tr><th>Last played</th><th>Name or ID</th><th>Grade</th><th>Independent</th><th>Scenarios</th><th>Newest station</th><th>Minutes</th></tr></thead><tbody>${opn.map(o => `<tr><td>${REP.stamp(o.t1)}</td><td>${esc(o.who || 'Unnamed')}</td><td>${REP.gname(o.g)}</td><td>${+o.ind} of 8</td><td>${+o.sc} of 3</td><td>${last(o)}</td><td>${+o.act}</td></tr>`).join('')}</tbody></table></div><div class="acts"><button class="btn alt" id="xopen">In progress (CSV)</button></div></div>` : '';
-  const who = `<div class="row"><span>Playing as <b>${esc(G.who || 'Unnamed')}</b></span><button class="btn alt" id="rename">Fix my name</button><button class="btn alt" id="swap">Switch player</button>${cloud && db ? `<button class="btn alt" id="lead">${boss ? 'Leader sign-out' : 'Leader sign-in'}</button>` : ''}<span class="note" id="lmsg" role="status"></span></div>`;
-  if (!all.length) { box.innerHTML = `<h2>No results yet</h2><div class="panel"><p>Finish any classroom and the scores, answers and times will appear here, ready to download.</p><button class="btn" data-go="hall">Choose a classroom</button></div>${openHTML}${who}`; }
-  else {
-    const sk = REP.skills(runs), low = sk[0];
-    box.innerHTML = `<div><h2>${!low ? 'No results for this grade yet' : low.avg >= 3.5 ? 'Strong across every skill' : `${low.tag} needs the most practice`}</h2><p>${team ? 'Everyone’s completed levels.' : 'Your completed levels in this browser.'}</p><div class="row"><select class="sel" id="rf" aria-label="Grade"><option value="all">All grades</option>${window.GRADES.map(g => `<option value="${g.id}">${g.name}</option>`).join('')}</select>${runs.length ? '<button class="btn" id="xpdf">Leadership report (PDF)</button><button class="btn" id="xsum">Summary (CSV)</button><button class="btn" id="xdet">Every answer (CSV)</button>' : ''}</div><p class="note" id="xmsg" role="status"></p></div>
+  const allOpen = (team ? [...shown, ...teamOpen.filter(o => !have.has(o.id))] : shown).filter(o => LV[o.g]).sort((a, b) => b.t1 - a.t1);
+  const schools = [...new Set([...all, ...allOpen].map(r => codeOf(r.school)))].sort();
+  if (school !== 'all' && !schools.includes(school)) school = 'all';
+  const fits = r => (filter === 'all' || r.g === filter) && (school === 'all' || codeOf(r.school) === school);
+  const runs = all.filter(fits), opn = allOpen.filter(fits), any = runs.length || opn.length, last = o => LV[o.g].stations[o.open - 1]?.name || '';
+  const sk = REP.skills(runs), low = sk[0], sc = r => team ? `<td>${esc(sname(codeOf(r.school)))}</td>` : '', sh = team ? '<th>School</th>' : '';
+  const headline = !all.length && !allOpen.length ? 'No results yet' : !low ? 'No finished classrooms yet' : low.avg >= 3.5 ? 'Strong across every skill' : `${low.tag} needs the most practice`;
+  box.innerHTML = `<div><h2>${headline}</h2><p>${team ? 'Everyone’s results.' : 'Your results in this browser.'}${G.school && !team ? ` Playing with ${esc(sname(G.school))}.` : ''}</p>
+<div class="row">${team ? `<select class="sel" id="rs" aria-label="School"><option value="all">All schools</option>${schools.map(c => `<option value="${esc(c)}">${esc(sname(c))}</option>`).join('')}</select>` : ''}<select class="sel" id="rf" aria-label="Grade"><option value="all">All grades</option>${window.GRADES.map(g => `<option value="${g.id}">${g.name}</option>`).join('')}</select>
+${any ? '<button class="btn" id="xls">Excel workbook</button>' : ''}${runs.length ? '<button class="btn" id="xpdf">Leadership report (PDF)</button><button class="btn alt" id="xsum">Summary (CSV)</button><button class="btn alt" id="xdet">Every answer (CSV)</button>' : ''}</div>
+${team && any ? `<label class="anon"><input type="checkbox" id="xanon" ${anon ? 'checked' : ''}> Leave names out of downloads</label>` : ''}<p class="note" id="xmsg" role="status"></p></div>
+${!all.length ? '<div class="panel"><p>Finish any classroom and the scores, answers and times will appear here, ready to download.</p><button class="btn" data-go="hall">Choose a classroom</button></div>' : ''}
 ${runs.length ? `<div class="panel"><h3>Average score by skill, out of 4</h3>${sk.map(k => `<div class="sk ${k.avg < 3 ? 'low' : ''}"><span>${k.tag}</span><span><i style="width:${k.avg * 25}%"></i></span><b>${k.avg.toFixed(1)} <small class="note">(${k.n})</small></b></div>`).join('')}<p class="note">Red is under 3. The number in brackets is how many answers are in the average.</p></div>
-<div class="panel"><h3>Completed levels</h3><div class="scroll"><table class="tb"><thead><tr><th>Finished</th><th>Name or ID</th><th>Grade</th><th>Scenarios</th><th>Checks</th><th>Cues</th><th>Rushed</th><th>Minutes</th><th></th></tr></thead><tbody>${runs.map((r, i) => { const s = REP.sum(r); return `<tr><td>${REP.stamp(r.t1)}</td><td>${esc(r.who || 'Unnamed')}</td><td>${REP.gname(r.g)}</td><td>${s.score} of ${s.max}</td><td>${s.first} of ${s.checks}</td><td>${s.cues ? `${s.cuesOk} of ${s.cues}` : ''}</td><td>${r.rush ?? ''}</td><td>${s.min ?? ''}</td><td><button class="link" data-one="${i}">PDF</button></td></tr>`; }).join('')}</tbody></table></div></div>` : ''}${openHTML}${who}`;
-    $('rf').value = filter; $('rf').onchange = e => { filter = e.target.value; drawResults(); };
-    if (runs.length) {
-      const day = REP.stamp(Date.now()).slice(0, 10), scope = filter === 'all' ? 'all grades' : REP.gname(filter), m = $('xmsg');
-      $('xpdf').onclick = () => file(`Para Elementary results ${day}.pdf`, () => REP.teamPDF(runs, scope, opn), m);
-      $('xsum').onclick = () => file(`Para Elementary summary ${day}.csv`, () => REP.summaryCSV(runs), m);
-      $('xdet').onclick = () => file(`Para Elementary answers ${day}.csv`, () => REP.detailCSV(runs), m);
-      box.querySelectorAll('[data-one]').forEach(b => b.onclick = () => { const r = runs[b.dataset.one]; file(`${nm(r)}.pdf`, () => REP.runPDF(r), m); });
-    }
-  }
+<div class="panel"><h3>Completed levels</h3><div class="scroll"><table class="tb"><thead><tr><th>Finished</th><th>Name or ID</th>${sh}<th>Grade</th><th>Scenarios</th><th>Checks</th><th>Cues</th><th>Rushed</th><th>Minutes</th><th></th></tr></thead><tbody>${runs.map((r, i) => { const s = REP.sum(r); return `<tr><td>${REP.stamp(r.t1)}</td><td>${esc(r.who || 'Unnamed')}</td>${sc(r)}<td>${REP.gname(r.g)}</td><td>${s.score} of ${s.max}</td><td>${s.first} of ${s.checks}</td><td>${s.cues ? `${s.cuesOk} of ${s.cues}` : ''}</td><td>${esc(r.rush ?? '')}</td><td>${s.min ?? ''}</td><td><button class="link" data-one="${i}">PDF</button></td></tr>`; }).join('')}</tbody></table></div></div>` : ''}
+${opn.length ? `<div class="panel"><h3>In progress</h3><p class="note">Started but not finished. These aren’t in the skill averages.</p><div class="scroll"><table class="tb"><thead><tr><th>Last played</th><th>Name or ID</th>${sh}<th>Grade</th><th>Independent</th><th>Scenarios</th><th>Newest station</th><th>Minutes</th></tr></thead><tbody>${opn.map(o => `<tr><td>${REP.stamp(o.t1)}</td><td>${esc(o.who || 'Unnamed')}</td>${sc(o)}<td>${REP.gname(o.g)}</td><td>${+o.ind} of 8</td><td>${+o.sc} of 3</td><td>${last(o)}</td><td>${+o.act}</td></tr>`).join('')}</tbody></table></div><div class="acts"><button class="btn alt" id="xopen">In progress (CSV)</button></div></div>` : ''}
+${team && self ? '<div class="panel"><h3>Make a school link</h3><p>Everyone who plays through a school’s link is tagged with that school. Use one link per school, and keep the name the same every time.</p><form id="mkf" class="row"><input class="in mk" id="mkn" maxlength="60" placeholder="School name, such as Lincoln Elementary" aria-label="School name"><button class="btn">Make link</button></form><div id="mko"></div></div>' : ''}
+<div class="row"><span>Playing as <b>${esc(G.who || 'Unnamed')}</b></span><button class="btn alt" id="rename">Fix my name</button><button class="btn alt" id="swap">Switch player</button>${cloud && db ? `<button class="btn alt" id="lead">${boss ? 'Leader sign-out' : 'Leader sign-in'}</button>` : ''}<span class="note" id="lmsg" role="status"></span></div>`;
+  $('rf').value = filter; $('rf').onchange = e => { filter = e.target.value; drawResults(); };
+  if ($('rs')) { $('rs').value = school; $('rs').onchange = e => { school = e.target.value; drawResults(); }; }
+  if ($('xanon')) $('xanon').onchange = e => { anon = e.target.checked; };
+  const m = $('xmsg'), day = REP.stamp(Date.now()).slice(0, 10), place = school === 'all' ? '' : ' ' + sname(school);
+  const scope = `${school === 'all' ? (team && schools.length > 1 ? 'all schools, ' : '') : sname(school) + ', '}${filter === 'all' ? 'all grades' : REP.gname(filter)}`;
+  // The same person gets the same number in every sheet of a download
+  const people = {}, tag = r => people[`${codeOf(r.school)}|${(r.who || '').toLowerCase()}`] ||= `Person ${Object.keys(people).length + 1}`;
+  const prep = list => list.map((r, i) => ({ ...r, school: sname(codeOf(r.school)), ...(anon && team ? { who: tag(r), id: `level-${i + 1}` } : {}) }));
+  const on = (id, name, make) => { if ($(id)) $(id).onclick = () => file(`Para Elementary${place} ${name}`, () => make(prep(runs), prep(opn)), m); };
+  on('xls', `results ${day}.xlsx`, (r, o) => REP.workbook(r, o, scope));
+  on('xpdf', `results ${day}.pdf`, (r, o) => REP.teamPDF(r, scope, o));
+  on('xsum', `summary ${day}.csv`, r => REP.summaryCSV(r));
+  on('xdet', `answers ${day}.csv`, r => REP.detailCSV(r));
+  on('xopen', `in progress ${day}.csv`, (r, o) => REP.openCSV(o));
+  box.querySelectorAll('[data-one]').forEach(b => b.onclick = () => { const r = prep(runs)[b.dataset.one]; file(`${nm(r)}.pdf`, () => REP.runPDF(r), m); });
+  if ($('mkf')) $('mkf').onsubmit = e => {
+    e.preventDefault(); const c = codeOf($('mkn').value), out = $('mko'); if (!c) { out.innerHTML = '<p class="note">Type a school name first.</p>'; return; }
+    const link = `${location.origin}${location.pathname}?school=${c}`;
+    out.innerHTML = `<p>Players will see <b>${esc(sname(c))}</b>.${schools.includes(c) ? ' This school already has results, so new ones will join them.' : ''}</p><div class="row"><input class="in mk" id="mkl" readonly value="${esc(link)}" aria-label="School link"><button class="btn" id="mkc">Copy link</button><span class="note" id="mkm" role="status"></span></div>`;
+    $('mkc').onclick = async () => { $('mkl').select(); try { await navigator.clipboard.writeText(link); $('mkm').textContent = 'Copied.'; } catch { $('mkm').textContent = 'Press Ctrl+C to copy.'; } };
+  };
   $('rename').onclick = () => checkIn('fix', drawResults); $('swap').onclick = () => checkIn('switch', drawResults);
   if ($('lead')) $('lead').onclick = async () => {
     if (boss) { await cloud.signOut(); boss = false; return drawResults(); }
     $('lmsg').textContent = 'Opening Google sign-in…'; const why = await cloud.signIn();
     if (why) return void ($('lmsg').textContent = why); boss = true; drawResults();
   };
-  if ($('xopen')) { if (!$('xmsg')) $('xopen').insertAdjacentHTML('afterend', '<span class="note" id="xmsg" role="status"></span>'); $('xopen').onclick = () => file(`Para Elementary in progress ${REP.stamp(Date.now()).slice(0, 10)}.csv`, () => REP.openCSV(opn), $('xmsg')); }
 }
 
 // ---- Conference room ----
@@ -409,5 +433,7 @@ document.addEventListener('scroll', cues, true); addEventListener('resize', cues
 // ---- Start ----
 let stored = null; try { stored = JSON.parse(localStorage.getItem(KEY)); } catch {}
 window.claude?.hot?.snapshot?.(() => G);
-load(stored); level(LV[G.grade] ? G.grade : 'k'); go('title'); connect();   // always open on the landing page; progress is kept
+load(stored);
+if (self) { const c = codeOf(new URLSearchParams(location.search).get('school')); if (c && c !== G.school) { G.school = c; G.asked = false; } }
+level(LV[G.grade] ? G.grade : 'k'); go('title'); connect();   // always open on the landing page; progress is kept
 })();
