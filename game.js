@@ -1,6 +1,9 @@
 {
 const $ = id => document.getElementById(id), LV = { k: window.KINDER, ...window.LEVELS_DATA }, REP = window.REPORTS, HB = window.HANDBOOK, LIB = window.LIBRARY, A = window.ART;
 const esc = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
+const self = !window.claude?.use;            // running on an ordinary website
+const cloud = self && window.CLOUD || null;  // sends results to Firestore, see cloud.js
+const ASK = cloud ? 3 : 2;                   // which version of the data notice a player has agreed to
 const KEY = 'para-elementary-v1';   // keep: saved games live under this name
 const COST = window.KINDER.stations.map(s => s.cost);
 let K = LV.k, P;   // K is the open classroom's content, P is this player's progress in it
@@ -43,7 +46,7 @@ function go(id) {
   $('lobbyImg').style.cssText = '';
   if (id === 'lobby' && !G.welcomed) setTimeout(welcome, 500);
   if (id === 'hall') { drawHall(); $('door-' + G.grade).scrollIntoView({ inline: 'center', block: 'nearest' }); if (from === 'room') leftNote(); }
-  if (id === 'room') { level(G.grade); drawRoom(); const enter = () => { if (!G.roomIntro) roomIntro(); else if (started(P) && (from === 'hall' || from === 'load')) welcomeBack(); else say(P.done ? 'Everyone here is independent. You can look at your results or start over.' : started(P) ? 'Your students are where you left them.' : firstLine()); }; if (G.asked !== 2) checkIn('first', enter); else enter(); if (!P.t0) { P.t0 = Date.now(); save(); } }
+  if (id === 'room') { level(G.grade); drawRoom(); const enter = () => { if (!G.roomIntro) roomIntro(); else if (started(P) && (from === 'hall' || from === 'load')) welcomeBack(); else say(P.done ? 'Everyone here is independent. You can look at your results or start over.' : started(P) ? 'Your students are where you left them.' : firstLine()); }; if (G.asked !== ASK) checkIn('first', enter); else enter(); if (!P.t0) { P.t0 = Date.now(); save(); } }
   if (id === 'results') drawResults();
   if (id === 'library') drawLib();
 }
@@ -80,12 +83,12 @@ function switchTo(name) {   // each person on a shared computer keeps their own 
 }
 function checkIn(mode, next) {
   const title = { first: 'Who is playing?', fix: 'Fix your name', switch: 'Who is playing now?' }[mode];
-  open(JOSH(2), `<h2 id="dh">${title}</h2><p>${mode === 'switch' ? 'Your own classrooms will be waiting, or you will get a fresh start. The last player’s work is saved.' : 'Use your name or a staff ID.'}</p><form id="cf"><input class="in" id="who1" maxlength="60" autocomplete="off" aria-label="Name or staff ID"><p class="note">${self ? 'Your progress, answers, scores and times are saved under this name in this browser only. You can download a copy to share.' : 'As you play, your progress, answers, scores and times are saved under this name, including classrooms you don’t finish. The people who manage this site can see them.'}</p><div class="acts"><button class="btn">Continue</button>${mode === 'fix' ? '' : '<button class="btn alt" type="button" id="skip">Play without a name</button>'}${mode === 'first' ? '' : '<button class="btn alt" type="button" id="no">Cancel</button>'}</div></form>`, true);
+  open(JOSH(2), `<h2 id="dh">${title}</h2><p>${mode === 'switch' ? 'Your own classrooms will be waiting, or you will get a fresh start. The last player’s work is saved.' : 'Use your name or a staff ID.'}</p><form id="cf"><input class="in" id="who1" maxlength="60" autocomplete="off" aria-label="Name or staff ID"><p class="note">${self && !cloud ? 'Your progress, answers, scores and times are saved under this name in this browser only. You can download a copy to share.' : 'As you play, your progress, answers, scores and times are saved under this name, including classrooms you don’t finish. The people who manage this site can see them.'}</p><div class="acts"><button class="btn">Continue</button>${mode === 'fix' ? '' : '<button class="btn alt" type="button" id="skip">Play without a name</button>'}${mode === 'first' ? '' : '<button class="btn alt" type="button" id="no">Cancel</button>'}</div></form>`, true);
   $('who1').value = mode === 'switch' ? '' : G.who;
   const done = name => {
     if (mode === 'switch') { if (!name || name.toLowerCase() !== G.who.toLowerCase()) switchTo(name); }
     else { G.runs.forEach(r => { if (r.who === G.who && r.who !== name) { r.who = name; r.sent = false; } }); G.who = name; }
-    G.asked = 2; save(); close(); sync(); next?.();
+    G.asked = ASK; save(); close(); sync(); next?.();
   };
   $('cf').onsubmit = e => { e.preventDefault(); done($('who1').value.trim()); };
   if ($('skip')) $('skip').onclick = () => done('');
@@ -109,7 +112,7 @@ const mine = () => G.runs.filter(r => (r.who || '').toLowerCase() === G.who.toLo
 function drawHall() {
   $('doors').innerHTML = window.GRADES.map((g, i) => { const p = G.lv[g.id], on = started(p), b = Math.max(0, ...mine().filter(r => r.g === g.id).map(r => REP.sum(r).score)), n = on ? tally(p).ind : 0; return `<button class="door" id="door-${g.id}" aria-label="${g.name}${on ? `, in progress, ${n} of 8 students independent` : b ? `, best score ${b} of 36` : ''}">${A.door(g, i, on ? `${n} of 8` : b ? `${b}/36` : '', on)}</button>`; }).join('');
   $('hallHint').textContent = 'Pick a classroom. Every grade has its own students and scenarios.';
-  $('pl').textContent = G.who ? `${G.who} (switch)` : 'Switch player'; $('pl').hidden = G.asked !== 2;
+  $('pl').textContent = G.who ? `${G.who} (switch)` : 'Switch player'; $('pl').hidden = G.asked !== ASK;
   $('pl').onclick = () => checkIn('switch', () => { save(); drawHall(); });
   window.GRADES.forEach(g => $('door-' + g.id).onclick = () => { G.grade = g.id; go('room'); });
 }
@@ -268,7 +271,7 @@ function results(run) {
   $('ok').onclick = () => { close(); go('hall'); };
   $('again').onclick = restart;
 }
-const recNote = run => { if ($('rec')) { $('rec').dataset.run = run.id; $('rec').textContent = run.sent ? 'Recorded. The people who manage this site can see it.' : 'Saved in this browser. Download a copy if someone else needs to see it.'; } };
+const recNote = run => { if ($('rec')) { $('rec').dataset.run = run.id; $('rec').textContent = run.sent ? 'Recorded. The people who manage this site can see it.' : cloud ? 'Saved in this browser. It will be sent when you’re connected.' : 'Saved in this browser. Download a copy if someone else needs to see it.'; } };
 const nm = r => `Para Elementary ${REP.gname(r.g)} ${(r.who || 'Unnamed').replace(/[^\p{L}\p{N} ._-]/gu, '')} ${REP.stamp(r.t1).slice(0, 10)}`;
 function restart() { G.gone = [...G.gone, P.id].slice(-50); G.lv[G.grade] = freshLevel(); G.welcomed = G.roomIntro = true; close(); go('room'); }
 $('how').onclick = roomIntro;
@@ -282,13 +285,13 @@ setInterval(() => { if (G.screen === 'room' && P && !P.done && !document.hidden 
 
 // ---- Recording ----
 let db = null, me = null, boss = false, team = null, syncing = null;
-const self = !window.claude?.use;   // running on an ordinary website
+
 // Classrooms that were started but not finished, for everyone who plays in this browser
 const players = () => [{ who: G.who, lv: G.lv }, ...Object.values(G.saves)];
 const doneIds = () => players().flatMap(s => Object.values(s.lv)).filter(p => p.done && p.id).map(p => p.id);
 const openList = (all = players()) => all.flatMap(s => Object.entries(s.lv).filter(([, p]) => started(p) && p.id).map(([g, p]) => { const t = tally(p); return { id: p.id, g, who: s.who, ind: t.ind, sc: t.sc, open: p.st.filter(x => x.open).length, act: Math.round(p.act / 60), t1: p.last || p.t0 || 0, rush: p.rush || 0 }; }));
-function sync() { return syncing = (syncing || Promise.resolve()).then(async () => {
-  if (!db || !me || G.asked !== 2) return;
+function sync() { if (cloud && !db) connect(); return syncing = (syncing || Promise.resolve()).then(async () => {
+  if (!db || !me || G.asked !== ASK) return;
   const todo = G.runs.filter(r => !r.sent), open = openList(), sig = JSON.stringify(open); if (!todo.length && sig === G.openSig) return;
   const ref = db.doc('runs/' + me), snap = await ref.get(), old = snap.exists ? snap.data().plays || [] : [], ids = new Set(todo.map(r => r.id));
   const here = new Set([...open.map(o => o.id), ...G.gone, ...doneIds()]), others = (snap.exists && snap.data().open || []).filter(o => !here.has(o.id));
@@ -298,7 +301,15 @@ function sync() { return syncing = (syncing || Promise.resolve()).then(async () 
   const n = $('rec'), r = n && G.runs.find(x => x.id === n.dataset.run); if (r) recNote(r);
   if (G.screen === 'results') drawResults();
 }).catch(e => console.warn('Results not recorded yet', e)); }
+let connecting = false;
+addEventListener('online', () => connect());
 async function connect() {
+  if (cloud) {
+    if (db || connecting) return; connecting = true;
+    try { const c = await cloud.start(); db = c.db; me = c.me; boss = c.boss; } catch (e) { console.warn('Database not reachable yet', e); } finally { connecting = false; }
+    if (db) { await sync(); if (G.screen === 'results') drawResults(); }
+    return;
+  }
   if (self) return;
   const [d, u] = await Promise.all([claude.use('db'), claude.use('user')]).catch(() => []);
   if (!d || !u) return; db = d; me = await u.id(); boss = await u.canEdit(); await sync(); if (G.screen === 'results') drawResults();
@@ -317,7 +328,7 @@ async function file(name, make, msg) {
 let filter = 'all', teamOpen = [];
 async function drawResults() {
   const box = $('rsBody');
-  if (boss && db) { try { const s = await db.collection('runs').get(); team = s.docs.flatMap(d => d.data().plays || []); teamOpen = s.docs.flatMap(d => d.data().open || []); } catch { team = null; } }
+  if (boss && db) { try { const s = await db.collection('runs').get(); team = s.docs.flatMap(d => d.data().plays || []); teamOpen = s.docs.flatMap(d => d.data().open || []); } catch { team = null; } } else team = null;
   const own = team ? G.runs : mine(), seen = new Set((team || []).map(r => r.id));
   const all = (team ? [...team, ...own.filter(r => !seen.has(r.id))] : own).filter(r => LV[r.g] && r.sc && r.ck).sort((a, b) => b.t1 - a.t1);
   const runs = filter === 'all' ? all : all.filter(r => r.g === filter);
@@ -325,7 +336,7 @@ async function drawResults() {
   const opn = (team ? [...shown, ...teamOpen.filter(o => !have.has(o.id))] : shown).filter(o => LV[o.g] && (filter === 'all' || o.g === filter)).sort((a, b) => b.t1 - a.t1);
   const last = o => LV[o.g].stations[o.open - 1]?.name || '';
   const openHTML = opn.length ? `<div class="panel"><h3>In progress</h3><p class="note">Started but not finished. These aren’t in the skill averages.</p><div class="scroll"><table class="tb"><thead><tr><th>Last played</th><th>Name or ID</th><th>Grade</th><th>Independent</th><th>Scenarios</th><th>Newest station</th><th>Minutes</th></tr></thead><tbody>${opn.map(o => `<tr><td>${REP.stamp(o.t1)}</td><td>${esc(o.who || 'Unnamed')}</td><td>${REP.gname(o.g)}</td><td>${+o.ind} of 8</td><td>${+o.sc} of 3</td><td>${last(o)}</td><td>${+o.act}</td></tr>`).join('')}</tbody></table></div><div class="acts"><button class="btn alt" id="xopen">In progress (CSV)</button></div></div>` : '';
-  const who = `<div class="row"><span>Playing as <b>${esc(G.who || 'Unnamed')}</b></span><button class="btn alt" id="rename">Fix my name</button><button class="btn alt" id="swap">Switch player</button></div>`;
+  const who = `<div class="row"><span>Playing as <b>${esc(G.who || 'Unnamed')}</b></span><button class="btn alt" id="rename">Fix my name</button><button class="btn alt" id="swap">Switch player</button>${cloud && db ? `<button class="btn alt" id="lead">${boss ? 'Leader sign-out' : 'Leader sign-in'}</button>` : ''}<span class="note" id="lmsg" role="status"></span></div>`;
   if (!all.length) { box.innerHTML = `<h2>No results yet</h2><div class="panel"><p>Finish any classroom and the scores, answers and times will appear here, ready to download.</p><button class="btn" data-go="hall">Choose a classroom</button></div>${openHTML}${who}`; }
   else {
     const sk = REP.skills(runs), low = sk[0];
@@ -342,6 +353,11 @@ ${runs.length ? `<div class="panel"><h3>Average score by skill, out of 4</h3>${s
     }
   }
   $('rename').onclick = () => checkIn('fix', drawResults); $('swap').onclick = () => checkIn('switch', drawResults);
+  if ($('lead')) $('lead').onclick = async () => {
+    if (boss) { await cloud.signOut(); boss = false; return drawResults(); }
+    $('lmsg').textContent = 'Opening Google sign-in…'; const why = await cloud.signIn();
+    if (why) return void ($('lmsg').textContent = why); boss = true; drawResults();
+  };
   if ($('xopen')) { if (!$('xmsg')) $('xopen').insertAdjacentHTML('afterend', '<span class="note" id="xmsg" role="status"></span>'); $('xopen').onclick = () => file(`Para Elementary in progress ${REP.stamp(Date.now()).slice(0, 10)}.csv`, () => REP.openCSV(opn), $('xmsg')); }
 }
 

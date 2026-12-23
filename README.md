@@ -28,6 +28,7 @@ Link to the address above, or embed it:
 | `grades-2.js` | Third, fourth and fifth grade |
 | `handbook.js` | The searchable handbook text |
 | `reports.js` | The PDF and CSV reports |
+| `cloud.js` | The connection to the results database |
 | `art.js` | Students, classrooms, doors and the principal, all drawn in code |
 | `Landing1.jpg`, `Base1.jpg`, `Lobby1.jpg` | The three scene pictures |
 | `Josh1.png`, `Josh2.png` | The guide |
@@ -36,4 +37,4 @@ Link to the address above, or embed it:
 To swap a picture, upload a new one with the same file name.
 
 ## Where results go
-On an ordinary website, results and unfinished classrooms stay in each player's own browser. Players can download a PDF or CSV and send it on. Collecting everyone's results in one place needs a database, such as Firebase, which is not connected here.
+Results are saved in the player's browser and sent to the Firestore database named in `cloud.js`. Players can read only their own. Leaders open **Results** and choose **Leader sign-in**. The list of leader addresses lives in the Firestore rules, in the Firebase console, and never in this repository.
