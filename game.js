@@ -1,4 +1,4 @@
-{
+(() => {   // keeps the game's own function names, such as open and close, away from the browser's
 const $ = id => document.getElementById(id), LV = { k: window.KINDER, ...window.LEVELS_DATA }, REP = window.REPORTS, HB = window.HANDBOOK, LIB = window.LIBRARY, A = window.ART;
 const esc = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
 const self = !window.claude?.use;            // running on an ordinary website
@@ -410,4 +410,4 @@ document.addEventListener('scroll', cues, true); addEventListener('resize', cues
 let stored = null; try { stored = JSON.parse(localStorage.getItem(KEY)); } catch {}
 window.claude?.hot?.snapshot?.(() => G);
 load(stored); level(LV[G.grade] ? G.grade : 'k'); go('title'); connect();   // always open on the landing page; progress is kept
-}
+})();
