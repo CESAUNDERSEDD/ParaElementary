@@ -3,10 +3,10 @@
 A browser training game for school paraeducators. No build step: it is plain HTML, CSS and JavaScript.
 
 ## Put it on GitHub Pages
-1. Create a new repository on GitHub, such as `para-elementary`.
+1. Create a new repository on GitHub, such as `ParaElementary`.
 2. Choose **Add file > Upload files**, and drag in everything from this folder (the files themselves, not the folder). Commit.
 3. Go to **Settings > Pages**. Under **Branch**, choose `main` and `/ (root)`, then **Save**.
-4. After a minute or two the game is at `https://YOUR-USERNAME.github.io/para-elementary/`.
+4. After a minute or two the game is at `https://cesaundersedd.github.io/ParaElementary/`.
 
 Keep every file name exactly as it is, including capital letters.
 
@@ -14,7 +14,7 @@ Keep every file name exactly as it is, including capital letters.
 Link to the address above, or embed it:
 
 ```html
-<iframe src="https://YOUR-USERNAME.github.io/para-elementary/"
+<iframe src="https://cesaundersedd.github.io/ParaElementary/"
         title="Para Elementary" style="width:100%;height:850px;border:0" allowfullscreen></iframe>
 ```
 

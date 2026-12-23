@@ -56,7 +56,7 @@ document.addEventListener('click', e => {
 
 // ---- Dialogs ----
 const dlg = $('dlg');
-function open(who, html, lock) { dlgOpen = lock ? 'lock' : 'free'; $('who').innerHTML = who; $('txt').innerHTML = html; if (!dlg.open) dlg.showModal(); dlg.scrollTop = 0; }
+function open(who, html, lock) { dlgOpen = lock ? 'lock' : 'free'; $('who').innerHTML = who; $('txt').innerHTML = html; dlg.classList.toggle('wide', html.includes('class="rl"')); if (!dlg.open) dlg.showModal(); dlg.scrollTop = 0; }
 function close() { dlgOpen = null; if (dlg.open) dlg.close(); }
 dlg.addEventListener('cancel', e => { if (dlgOpen === 'lock') e.preventDefault(); });
 const JOSH = n => `<img src="Josh${n}.png" alt="Your guide">`;
@@ -261,7 +261,7 @@ function runScenario(sc) {
 function results(run) {
   if (!run) return;
   const s = REP.sum(run), rows = REP.decisions(run);
-  open(JOSH(1), `<h2 id="dh">Everyone is doing it on their own</h2><p>You scored <b>${s.score} of ${s.max}</b> on the special scenarios, and got <b>${s.first} of ${s.checks}</b> handbook checks right the first time.${s.cues ? ` You read <b>${s.cuesOk} of ${s.cues}</b> student cues correctly.` : ''}${run.rush != null ? ` You rushed <b>${run.rush}</b> prompt${run.rush === 1 ? '' : 's'}.` : ''}</p>${rows.map(r => `<div class="res"><span>${r.q.tag}</span>${A.stars(r.score)}<button class="link" data-ref="${r.q.ref}">Read ${r.q.ref}</button></div>`).join('')}<p class="note" id="rec"></p><div class="acts"><button class="btn" id="rpdf">PDF report</button><button class="btn" id="rcsv">CSV data</button><button class="btn alt" id="ok">Hallway</button><button class="btn alt" id="again">Play again</button></div><p class="note" id="fmsg" role="status"></p>`);
+  open(JOSH(1), `<h2 id="dh">Everyone is doing it on their own</h2><p>You scored <b>${s.score} of ${s.max}</b> on the special scenarios, and got <b>${s.first} of ${s.checks}</b> handbook checks right the first time.${s.cues ? ` You read <b>${s.cuesOk} of ${s.cues}</b> student cues correctly.` : ''}${run.rush != null ? ` You rushed <b>${run.rush}</b> prompt${run.rush === 1 ? '' : 's'}.` : ''}</p><div class="rl">${rows.map(r => `<div class="res"><span>${r.q.tag}</span>${A.stars(r.score)}<button class="link" data-ref="${r.q.ref}">Read ${r.q.ref}</button></div>`).join('')}</div><p class="note" id="rec"></p><div class="acts"><button class="btn" id="rpdf">PDF report</button><button class="btn" id="rcsv">CSV data</button><button class="btn alt" id="ok">Hallway</button><button class="btn alt" id="again">Play again</button></div><p class="note" id="fmsg" role="status"></p>`);
   recNote(run);
   $('rpdf').onclick = () => file(`${nm(run)}.pdf`, () => REP.runPDF(run), $('fmsg'));
   $('rcsv').onclick = () => file(`${nm(run)}.csv`, () => REP.detailCSV([run]), $('fmsg'));
@@ -377,6 +377,18 @@ function drawBook() {
 function openRef(id) { cur = 'handbook'; sec = id; go('library'); }
 const put = (name, data) => file(name, () => data);
 window.claude?.use?.('downloads').then(d => { saveCap = d; if (d && $('dl')) $('dl').hidden = false; }).catch(() => {});
+
+// ---- Never leave anyone guessing that there is more to see ----
+function cues() {
+  const d = $('doors'), over = d.scrollWidth - d.clientWidth;
+  $('goL').hidden = over < 8 || d.scrollLeft < 8; $('goR').hidden = over < 8 || d.scrollLeft > over - 8;
+  const box = { room: '.floor', library: '.lib', results: '.rs' }[G.screen], el = box && document.querySelector(`#${G.screen} ${box}`);
+  $('more').hidden = !el || dlg.open || el.scrollTop > 40 || el.scrollHeight - el.clientHeight - el.scrollTop < 40;
+}
+$('goL').onclick = () => $('doors').scrollBy({ left: -$('doors').clientWidth * .7, behavior: 'smooth' });
+$('goR').onclick = () => $('doors').scrollBy({ left: $('doors').clientWidth * .7, behavior: 'smooth' });
+$('more').onclick = () => { const el = document.querySelector('.screen.on .floor, .screen.on .lib, .screen.on .rs'); el?.scrollBy({ top: el.clientHeight * .75, behavior: 'smooth' }); };
+document.addEventListener('scroll', cues, true); addEventListener('resize', cues); setInterval(cues, 400);
 
 // ---- Start ----
 let stored = null; try { stored = JSON.parse(localStorage.getItem(KEY)); } catch {}
