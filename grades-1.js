@@ -1,0 +1,220 @@
+// Pre-K, first and second grade.
+// Station: id, name, student, picture, [verbal, gestural, visual prompt], check
+// Check: handbook ref, question, [right answer, wrong, wrong], feedback
+// Decision: skill, handbook ref, question, then answers worth 4, 3, 2 and 1, each [answer, feedback]
+window.LEVELS_DATA = window.LEVELS_DATA || {};
+window.station = (id, name, kid, prop, say, ck) => ({ id, name, kid, prop, say, check: ck && { ref: ck[0], q: ck[1], o: ck[2], a: 0, fb: ck[3] } });
+window.decision = (tag, ref, q, ...o) => ({ tag, ref, q, o: o.map((x, i) => ({ s: 4 - i, t: x[0], f: x[1] })) });
+{
+const S = window.station, D = window.decision;
+
+window.LEVELS_DATA.prek = {
+  motto: 'Little hands can do it', wall: '#ffe3d3', trim: '#d9483b',
+  stations: [
+    S('dropoff', 'Drop-off', 'Nia', 'cubby', ['“Wave goodbye, then hang your coat.”', 'You point to her hook.', 'She finds her photo on the cubby.']),
+    S('wash', 'Hand washing', 'Owen', 'sink', ['“Soap next.”', 'You point to the soap.', 'He follows the picture strip.'], ['7.2', 'Owen turns on the water, then stops and looks around. The steps are pictured above the sink. Which prompt do you try first?', ['Draw his attention to the next picture', 'Tell him to get some soap', 'Put your hand over his and pump the soap'], 'Start with the lightest support that could work. The pictures teach him to find the next step without an adult.']),
+    S('play', 'Play centers', 'Lila', 'blocks', ['“Ask her for a turn.”', 'You gesture toward her friend.', 'She looks at the “my turn” card.'], ['11.4', 'Lila is playing beside another child but not with her. What supports her best?', ['Give a small cue, then step back', 'Join in and run the game for both of them', 'Move Lila to a center where she can play alone'], 'Children learn to play from each other. A small cue followed by space keeps the play theirs.']),
+    S('sand', 'Sensory table', 'Kai', 'sand', ['“Sand stays in the table.”', 'You tap the edge of the table.', 'He checks the table rules picture.'], ['12.1', 'Kai has few spoken words. He pushes the scoop away and turns his body. What do you do?', ['Treat it as “no” and offer him another choice', 'Give the scoop back so that he finishes his turn', 'Ask him to say “no, thank you” first'], 'Pushing away and turning are communication. Honor the message, then offer a choice.']),
+    S('snack', 'Snack', 'Rosa', 'snack', ['“Try the corner of the wrapper.”', 'You point to the corner.', 'She looks at the opening picture.'], ['7.4', 'Rosa hands you her cracker packet without trying it. What do you do?', ['Start the tear and let her finish', 'Open it, because snack time is short', 'Tell her that big kids open their own'], 'Give only the help she needs. Finishing the job herself builds the skill and the confidence.']),
+    S('rest', 'Rest time', 'Ben', 'mat', ['“Find your mat.”', 'You point to his mat.', 'He looks at the quiet-time card.'], ['14.1', 'The room is dark and most children are asleep. What does supervision look like now?', ['Stay alert and watch every child', 'Catch up on messages while it is quiet', 'Sit by the door, because everyone is resting'], 'Rest time still needs active supervision. Quiet children need eyes on them too.']),
+    S('line', 'Lining up', 'Ivy', 'hall', ['“Stand on your dot.”', 'You point to a floor dot.', 'She finds the dot with her color.'], ['9.1', 'Lining up is messy every single day. What is most likely to help?', ['Use the same routine and picture cue each time', 'Remind them more loudly and more often', 'Pick up the slowest children and place them in line'], 'Predictable routines and visual cues prevent problems. Volume rarely does.']),
+    S('goodbye', 'Going home', 'Max', 'bus', ['“Coat, then backpack.”', 'You point to his coat.', 'He checks his going-home pictures.'], ['14.4', 'Max tripped at recess and has a small scrape. His grandma is here to pick him up. What matters most?', ['That the teacher knows and it is reported', 'That you clean it up so that nobody worries', 'That you explain to her whose fault it was'], 'Even small injuries get reported promptly, through the school’s own procedure.'])
+  ],
+  scenarios: [
+    { id: 'nia', after: 3, who: 'kid', kid: 'Nia', mood: 'upset', alert: 'Nia can’t let go of her dad', title: 'A hard goodbye',
+      intro: 'It is Nia’s second week. She is wrapped around her dad’s leg, sobbing. He is late for work and looks close to tears himself.',
+      qs: [
+        D('De-escalation', '9.4', 'What do you do first?',
+          ['Get down low, speak softly, and let the teacher greet Dad.', 'You are calm, you are near, and you aren’t adding demands. The teacher can lead the goodbye.'],
+          ['Kneel down and tell her all about the fun things you will do today.', 'It is kind, but that is a lot of words for a child this upset. Fewer words and a steady presence work better.'],
+          ['Suggest that Dad slips out quietly while she is looking at a toy.', 'It may stop the tears today, but a parent who vanishes can make tomorrow harder. The teacher sets the goodbye routine.'],
+          ['Lift her off his leg so that he can get to work on time.', 'Pulling a frightened child away can hurt her and her trust in you. Physical support isn’t for convenience.']),
+        D('Following the plan', '9.2', 'The teacher set up a goodbye routine: one hug, a wave at the window, then the picture schedule. Nia wants a second hug.',
+          ['Point to the window picture and go with her to wave to him.', 'You kept the routine she can count on, and used the visual rather than an argument.'],
+          ['Say, “One hug, remember? Now we wave,” and walk to the window.', 'You held the routine. The picture could do that talking for you and is easier for her to follow.'],
+          ['Allow a second hug this time, then go back to the routine tomorrow.', 'It is a gentle instinct, but changing the steps makes the routine harder to trust.'],
+          ['Skip the window, since seeing him again may start her crying.', 'Leaving out a step changes the teacher’s system. If you think it isn’t working, tell her.']),
+        D('Role boundaries', '3.7', 'At noon, Dad calls the classroom and you pick up. “Is she OK? Should we try half days?”',
+          ['Tell him you will get the teacher to talk with him now.', 'You were warm and quick, and the decision stayed with the right person.'],
+          ['Tell him the teacher will call him back, and leave her a note.', 'Right person. If the teacher is in the room, he shouldn’t have to wait and worry.'],
+          ['Say she stopped crying quickly and that he has nothing to worry about.', 'It is comforting, but updates about how she is adjusting should come from the teacher.'],
+          ['Say that half days might really help, since mornings are so hard.', 'Schedule changes are a programming decision. Share what you see with the teacher instead.']) ] },
+    { id: 'visitors', after: 5, who: 'principal', alert: 'The principal is here with visitors', title: 'Visitors at the door',
+      intro: 'The principal steps in with six visitors on a school tour. “Don’t mind us! Could you tell them a little about what is happening in here?”',
+      qs: [
+        D('Confidentiality', '4.2', 'A visitor nods toward Kai and asks, “What does he have?”',
+          ['Say you can’t discuss students, and show the picture schedules.', 'You protected Kai and still gave them something useful to take away.'],
+          ['Say you can’t discuss that, and turn back to the students.', 'Kai’s privacy is safe. A friendly redirect would keep the visit comfortable too.'],
+          ['Say he has some delays, but that he is doing really well here.', 'That shares private information, even though you said it kindly.'],
+          ['Explain his diagnosis, since the principal brought them in.', 'A principal’s guest has no right to a student’s information. This breaks confidentiality.']),
+        D('Dignity', '6.1', 'While they watch, Owen has a toileting accident. A few children notice. What do you do?',
+          ['Walk him out quietly, tell the teacher, and follow procedure.', 'It was private, calm and by the book. Owen will remember that nobody made it a big deal.'],
+          ['Quietly walk him out, help him, and mention it to the teacher later.', 'You were discreet, which matters most. Tell the teacher as you leave, so that she knows where you both are.'],
+          ['Say cheerfully, “Accidents happen! Let’s get you some clean pants.”', 'It is kindly meant, but now the whole room and six visitors know.'],
+          ['Ask him why he didn’t tell you that he needed to go.', 'That is public correction at his most embarrassed moment. Dignity comes first.']),
+        D('Role boundaries', '3.7', 'The principal says, “They would love to see a lesson. Could you teach the group something quickly?” The teacher is across the room.',
+          ['Bring in the teacher, and offer to support her lesson.', 'Instruction stays with the teacher, and you made it easy for everyone.'],
+          ['Say that you aren’t able to teach lessons, and apologize.', 'It is true, but it leaves an awkward gap. Connect them with the teacher.'],
+          ['Repeat this morning’s circle lesson, since you know it well.', 'Reinforcing a skill is your job when the teacher directs it. Leading a lesson alone isn’t.'],
+          ['Make up a counting game to show the visitors how fun it is.', 'Planning and leading instruction belongs to the licensed teacher, even for five minutes.']) ] },
+    { id: 'lila', after: 7, who: 'kid', kid: 'Lila', mood: 'upset', alert: 'Lila just bit someone', title: 'A bite at the block center',
+      intro: 'Max took the red truck. Lila bit his arm. Max is crying, Lila is frozen, and you are the closest adult.',
+      qs: [
+        D('Safety', '6.2', 'What is your first move?',
+          ['Separate them, check on Max, and call the teacher.', 'Everyone is safe, the hurt child has care, and help is coming.'],
+          ['Take Max to the sink to look at his arm.', 'He needs care, but Lila is now alone and upset near other children. Call for the teacher first.'],
+          ['Tell Lila firmly that biting hurts, then check on Max.', 'Safety and care come before teaching. She can’t learn much in this moment.'],
+          ['Have Lila look at the mark and say that she is sorry.', 'A forced apology now shames one child and delays care for the other.']),
+        D('Dignity', '6.1', 'The other children are staring. One says, “Lila is bad!” What do you say?',
+          ['“Grown-ups are helping Lila and Max right now.”', 'You protected her dignity, calmed the group, and kept it short.'],
+          ['“We don’t say that about friends. Go back to playing, please.”', 'You stopped the label. Letting them know that both children are being helped would settle them.'],
+          ['“Lila made a bad choice, but she isn’t a bad girl.”', 'You meant well, but this is still public talk about her behavior.'],
+          ['“That’s right, biting is bad. Lila needs to sit out now.”', 'This confirms the label in front of her classmates and hands out a consequence that isn’t yours to give.']),
+        D('Reporting', '14.4', 'Both children are calm. What happens next?',
+          ['Tell the teacher now, and complete the report as directed.', 'It is prompt, accurate, and through the right channel. Families need the school’s account.'],
+          ['Write down what you saw and hand it in at the end of the day.', 'Good notes, but too slow. A bite may need prompt care and a call home.'],
+          ['Tell both families at pickup so that they hear it from you.', 'That skips the teacher and could tell one family about another’s child.'],
+          ['Let it go, since they are friends again and the mark is fading.', 'Every injury gets reported, however quickly the children move on.']) ] }
+  ]
+};
+
+window.LEVELS_DATA.g1 = {
+  motto: 'Mistakes help us grow', wall: '#dff0d2', trim: '#4f8a3c',
+  stations: [
+    S('morning', 'Morning work', 'Eli', 'desk', ['“Name first, then number one.”', 'You point to the name line.', 'He checks the first-things-first card.']),
+    S('phonics', 'Phonics', 'June', 'phon', ['“What sound does it start with?”', 'You tap under the first letter.', 'She looks at the sound card.'], ['10.4', 'June keeps mixing up b and d. You know a clever trick for it that the teacher hasn’t taught. What do you do?', ['Practice what was taught, and tell the teacher', 'Teach her your trick now while she is stuck', 'Give her words without b or d today'], 'You reinforce skills the teacher has introduced. Your observation, and your trick, are worth sharing with her.']),
+    S('buddy', 'Buddy reading', 'Omar', 'book', ['“Your turn to read a page.”', 'You gesture to Omar’s page.', 'He looks at the turn-taking card.'], ['6.4', 'Omar and his buddy are reading happily, with some words skipped. Where should you be?', ['Nearby, watching, and ready if they get stuck', 'Between them, correcting the words they miss', 'Reading with Omar yourself, so he gets every word'], 'Learning beside a peer is worth a few skipped words. Avoid staying close when it isn’t needed.']),
+    S('math', 'Math cubes', 'Tess', 'cubes', ['“Count them one more time.”', 'You point to the first cube.', 'She uses the number line.'], ['7.3', 'Tess got the last three problems right with only a point from you. What now?', ['Wait to see if she starts alone', 'Keep pointing, because it is clearly working', 'Go back to telling her each step, to be safe'], 'Success is the signal to fade. Pause first, and see what she can do without you.']),
+    S('break', 'Movement break', 'Cruz', 'gym', ['“Pick one break card.”', 'You point to the choices.', 'He takes a card by himself.'], ['9.3', 'Cruz’s plan says a break every 20 minutes. He is working well at minute 20. What do you do?', ['Offer the break anyway', 'Skip it, because he is on a roll', 'Save it as a reward for finishing'], 'Breaks in a plan prevent problems. They aren’t a prize. If you think the timing should change, tell the teacher.']),
+    S('lunch', 'Lunch', 'Hana', 'lunch', ['“Tray, then milk.”', 'You point to the milk.', 'She follows the lunch line pictures.'], ['14.3', 'Lunch is loud, and Hana is covering her ears. What do you do?', ['Offer the supports that are in her plan', 'Tell her that she will get used to it', 'Take her to eat alone in the classroom every day'], 'Lunch is part of the instructional day, so her supports go with her. A regular change of setting is a team decision.']),
+    S('library', 'Library', 'Jack', 'shelf', ['“Choose two books.”', 'You gesture to his shelf.', 'He checks his “two books” card.'], ['12.3', 'The librarian asks Jack what he likes. He is quiet. You know that it is sharks. What do you do?', ['Give him time and his choice board', 'Answer “sharks” so that he gets a good book', 'Tell her that Jack doesn’t talk much'], 'It is his question to answer. Time and the right tool let him do it.']),
+    S('packup', 'Pack up', 'Skye', 'cubby', ['“Folder, lunchbox, coat.”', 'You point to the list.', 'She checks off her own list.'], ['7.4', 'Skye is slow, and the bus is in six minutes. What is the best help?', ['Point to her checklist, then wait', 'Pack the bag for her and hand it over', 'Name each item until the bag is full'], 'Build in time rather than taking over. If she always runs short, suggest an earlier start to the teacher.'])
+  ],
+  scenarios: [
+    { id: 'eli', after: 3, who: 'kid', kid: 'Eli', mood: 'upset', alert: 'Eli ripped up his paper', title: '“I’m stupid”',
+      intro: 'Eli stares at a page of words, then tears it in half. “I’m stupid. I hate reading.” His eyes are full of tears.',
+      qs: [
+        D('De-escalation', '9.4', 'How do you respond?',
+          ['Stay near and say quietly, “This feels hard. Take a minute.”', 'You named the feeling, took away the pressure, and gave him time.'],
+          ['Tell him he isn’t stupid, and that lots of children find reading hard.', 'It is true and kind, but it can sound like an argument. Acknowledge the feeling first, then give him space.'],
+          ['Tell him he can skip reading today and draw a picture instead.', 'He feels better, but he has learned that tearing the page ends the work. Skipping instruction isn’t your call.'],
+          ['Tell him that we don’t rip school papers, and hand him the tape.', 'The paper isn’t the problem right now. Correction will add to the shame he is feeling.']),
+        D('Fading support', '7.2', 'He is ready to try again and gets stuck on “ship.” You wait, but he doesn’t start. What next?',
+          ['Point to the “sh” on his sound chart and wait again.', 'It is a light prompt that he can use by himself tomorrow, followed by time.'],
+          ['Say, “Remember what s and h do together?” and wait.', 'It is a fair verbal cue. The chart is lighter, and it is there when you aren’t.'],
+          ['Say the “sh” sound and let him finish the word.', 'You did the tricky part for him. Try a visual or a point first.'],
+          ['Tell him the word so that he can keep his confidence up.', 'It feels kind, but he learns to wait for you. Confidence comes from working it out.']),
+        D('Teamwork', '5.3', 'Later you realize it is the third time this week, always during word lists. What do you do?',
+          ['Tell the teacher the days, the task and what helped him.', 'It is a specific pattern, shared with the person who can act on it.'],
+          ['Tell the teacher that Eli has been getting frustrated with reading.', 'It is worth sharing. The when, what and how often would make it far more useful.'],
+          ['Ask the other paras whether he does this with them too.', 'Student concerns go to supervising staff, not round the para team.'],
+          ['Start giving him shorter word lists to see if it helps.', 'You may be right about the cause, but changing the work is the teacher’s decision.']) ] },
+    { id: 'sub', after: 5, who: 'principal', alert: 'The principal needs a favor', title: 'The substitute is lost',
+      intro: '“The substitute has never taught first grade. You know this class better than anyone. Could you just run the day?”',
+      qs: [
+        D('Role boundaries', '3.7', 'What do you say?',
+          ['“I’ll run the routines, but the sub should lead the lessons.”', 'You offered everything that is yours to give, and kept instruction with certified staff.'],
+          ['“I’m not allowed to teach, so I don’t think that I can.”', 'The boundary is right. Add what you can do, because it is a lot.'],
+          ['“I’ll teach reading, since I know it best, and the sub can do math.”', 'You would still be the teacher for that block. Knowing a lesson well doesn’t make it your role.'],
+          ['“Sure! I’ve watched it so many times that I could do it in my sleep.”', 'Your confidence is earned, but running instruction for the day isn’t a para’s job.']),
+        D('Teamwork', '5.1', 'The sub asks what to do about Cruz, who has a behavior plan. What do you tell her?',
+          ['Show her the plan, and how you carry it out each day.', 'She has the source, and she has you. Cruz gets a consistent day.'],
+          ['Tell her that you will handle Cruz, so she needn’t worry.', 'Cruz is covered, but she is the adult in charge and should know his plan.'],
+          ['Tell her the main points from memory, as there isn’t much time.', 'It is helpful, but plans are followed as written. Point her to the real thing.'],
+          ['Tell her what sets him off and to keep him away from Eli.', 'That is opinion rather than the plan, and it brings in another student.']),
+        D('Flexibility', '4.5', 'The sub skips the morning meeting, and three students are getting anxious. What do you do?',
+          ['Quietly tell her about the routine, and show her the schedule.', 'It was respectful, private and useful. Students get their predictability back.'],
+          ['Settle the three students, and tell her about the meeting at lunch.', 'Good support for them. A quiet word now would help the whole class.'],
+          ['Say nothing, since she is in charge today.', 'Following direction doesn’t mean staying silent. She would want to know.'],
+          ['Call the class to the rug and start the meeting yourself.', 'It may calm the room, but it undercuts her in front of the students.']) ] },
+    { id: 'drill', after: 7, who: 'kid', kid: 'Hana', mood: 'worried', alert: 'The fire alarm is ringing', title: 'Fire drill',
+      intro: 'The alarm blares. Hana drops to the floor with her hands over her ears. The class is lining up at the door.',
+      qs: [
+        D('Safety', '6.2', 'What do you do?',
+          ['Go to her, use her drill supports, and signal the teacher.', 'Hana has an adult and her plan, and the teacher knows where you both are.'],
+          ['Stay beside her until she is ready to stand up and go.', 'Being with her is right. But everyone must get out, so use her supports and tell the teacher now.'],
+          ['Tell her that it is only a drill and there is nothing to be afraid of.', 'The noise is the problem, and it is real to her. Words won’t turn it down.'],
+          ['Leave with the class, and send someone back for her.', 'Never leave a student behind in an evacuation.']),
+        D('Physical support', '8.2', 'She still won’t stand. Her evacuation plan says a trained adult may guide her by the hand. You are trained. What do you do?',
+          ['Take her hand, use few words, and guide her out as planned.', 'It is planned, trained, and the least support that gets her to safety.'],
+          ['Hold out your hand and wait for her to take it, however long it takes.', 'It is respectful, but an evacuation has a clock. The plan allows you to guide her.'],
+          ['Ask a stronger adult to come and carry her out.', 'Carrying isn’t in her plan. Get help if the plan isn’t working, and follow school procedure.'],
+          ['Pick her up under the arms and hurry to the door.', 'That goes beyond the plan and your training, and could hurt you both.']),
+        D('Documentation', '13.2', 'You are asked for a note about the drill. Which one is best?',
+          ['“Alarm 1:15. On floor, ears covered. Headphones, hand guide. Out 1:19.”', 'The team can use every word of this to improve the next drill.'],
+          ['“Hana had trouble with the alarm, but we got outside with her headphones.”', 'It is accurate, but times and steps would show what to change.'],
+          ['“Hana was terrified and the alarm is much too loud for a child like her.”', 'This mixes feelings and opinion into the record. Describe what you saw.'],
+          ['“Hana refused to line up and held up the evacuation.”', '“Refused” assumes a reason. She was overwhelmed on the floor with her ears covered.']) ] }
+  ]
+};
+
+window.LEVELS_DATA.g2 = {
+  motto: 'Try, then ask', wall: '#d8e9f6', trim: '#2f6db5',
+  stations: [
+    S('bell', 'Bell work', 'Ruby', 'desk', ['“What does the board say to do?”', 'You point to the board.', 'She checks her start-up card.']),
+    S('problems', 'Word problems', 'Dev', 'board', ['“What is the question asking?”', 'You point to the last sentence.', 'He uses the problem-solving chart.'], ['10.2', 'Dev reads slowly and falls behind on word problems. His IEP lists “problems read aloud.” What do you do?', ['Read the problem aloud and let him solve it', 'Read it aloud and tell him which operation to use', 'Wait to see if he asks for help'], 'The accommodation gives him access to the problem. The math is still his.']),
+    S('writing', 'Writing', 'Maya', 'desk2', ['“Tell me your next sentence.”', 'You tap the next line.', 'She uses her sentence starters.'], ['7.4', 'Maya has great ideas, but her page is blank. What helps her most?', ['Have her say it aloud, then use a starter', 'Write her idea down so that she can copy it', 'Suggest an easier topic'], 'She has the ideas. Support the step that is hard without doing it for her.']),
+    S('partner', 'Partner work', 'Luis', 'cubes', ['“Ask your partner what they think.”', 'You gesture to his partner.', 'He looks at the talk-moves card.'], ['11.3', 'Luis’s partner keeps asking you the questions, not him. What do you do?', ['Say, “Ask Luis. He has an idea.”', 'Answer for Luis to keep things moving', 'Take over as his partner'], 'Adults can get in the way of friendships without meaning to. Send the conversation back to the children.']),
+    S('games', 'Recess games', 'Finn', 'tree', ['“Ask what the rules are.”', 'You nod toward the group.', 'He looks at his joining-in card.'], ['9.5', 'Finn uses a calm-down card in class. At recess he gets upset and doesn’t have it. What does this tell you?', ['His supports should go with him', 'The card only works indoors', 'Recess is a break from his plan'], 'Support should be consistent in every setting. Check with the teacher about keeping a copy with him.']),
+    S('lunch', 'Lunch', 'Noor', 'lunch', ['“Where do trays go?”', 'You point to the tray rack.', 'She follows the clean-up sign.'], ['5.4', 'At lunch, another para tells you how annoyed she is with the teacher. What do you do?', ['Suggest that she talks to the teacher', 'Listen, and share your own frustrations', 'Pass it on to the teacher yourself'], 'Concerns go directly and respectfully to the person involved, never through gossip.']),
+    S('science', 'Science', 'Gus', 'plant', ['“What do you notice?”', 'You point to the new leaf.', 'He fills in his picture log.'], ['13.1', 'The teacher asks you to tally how often Gus starts a task alone. You miss ten minutes while helping another student. What do you do?', ['Mark the gap, and tell her about it', 'Fill in what he probably did', 'Start again tomorrow and say nothing'], 'A gap is honest data. A guess isn’t, and it could change decisions about him.']),
+    S('jobs', 'Class jobs', 'Cleo', 'shelf', ['“Check whose job it is.”', 'You point to the chart.', 'She reads the job chart.'], ['6.3', 'Cleo’s job is watering the plants. She spills some water every time. What do you do?', ['Let her do it, and keep a towel handy', 'Hold the can with her so nothing spills', 'Swap her to a job without water'], 'A spill is part of learning. Cleaning it up is a skill too.'])
+  ],
+  scenarios: [
+    { id: 'ruby', after: 3, who: 'kid', kid: 'Ruby', mood: '', alert: 'Ruby is waiting for you', title: 'Ruby won’t start without you',
+      intro: 'Everyone has begun writing. Ruby sits with her pencil down, watching you. When you come over, she smiles and slides you the paper.',
+      qs: [
+        D('Fading support', '6.3', 'What do you do?',
+          ['Point to her start-up card, and say you will be back.', 'She has a tool, a clear expectation, and the space to use it.'],
+          ['Sit down and ask her what she thinks the first step is.', 'The question is good, but sitting down tells her that work starts when you arrive.'],
+          ['Do the first one together so that she can get going.', 'It works today, and tomorrow she will wait again. She may be able to start alone.'],
+          ['Write her name and the first answer, then hand it back.', 'That is completing the work for her, and it builds dependence.']),
+        D('Fading support', '7.3', 'After two minutes she has written one sentence with two spelling mistakes. What do you say?',
+          ['“You started all by yourself.” Then move on.', 'You reinforced exactly the skill she needs, and left before she could lean on you.'],
+          ['“Nice start! What are you going to write next?”', 'It is warm and brief. Just watch that your questions don’t become her engine.'],
+          ['“Great! Let’s fix these two words together.”', 'Today’s goal is starting on her own. Spelling can wait for the teacher’s lead.'],
+          ['“Good, but look carefully. Something isn’t right here.”', 'She took a risk, and the first thing she heard was a mistake.']),
+        D('Teamwork', '11.5', 'You think Ruby needs much less adult support than she gets. What do you do?',
+          ['Share examples from this week with the teacher.', 'That is how support gets faded: your observations, and the team’s decision.'],
+          ['Tell the teacher that you think Ruby is ready for less support.', 'Good instinct. Examples turn an opinion into evidence.'],
+          ['Gradually stop helping her, and see how she does.', 'Fading a prompt is your daily work. Changing her support level is a team decision.'],
+          ['Tell Ruby’s mom at pickup that she hardly needs you now.', 'That could sound like a decision about services. It belongs to the case manager and the IEP team.']) ] },
+    { id: 'data', after: 5, who: 'principal', alert: 'The principal has a binder', title: 'The missing data',
+      intro: '“There is a meeting about Gus at two, and last week’s data sheets are half empty. You were with him. Could you fill in the blanks?”',
+      qs: [
+        D('Documentation', '13.2', 'What do you do?',
+          ['Explain that you can’t recreate it, but offer what you did record.', 'It is honest and helpful. Real data, even when partial, protects Gus.'],
+          ['Say that you would rather not fill it in, and hand back the binder.', 'Your instinct is right. Say why, and point out what is there to use.'],
+          ['Fill in only the days you remember well, and mark them as estimates.', 'Labeling helps, but memory from last week isn’t a record. Tell the team about it instead.'],
+          ['Fill in the blanks with what he usually does, since you know him.', 'That is making up a record. It could lead to the wrong decision for Gus.']),
+        D('Role boundaries', '13.1', 'She asks, “From what you have seen, is he making progress on his goal?”',
+          ['Describe what you have seen him do, and stop there.', 'Facts from you, and interpretation from the team. That is the right split.'],
+          ['Say that is a question for his case manager.', 'It is the right person, but you do have observations that would help.'],
+          ['Say yes, you think he is definitely improving.', 'It may be true, but judging progress on a goal isn’t the para’s role.'],
+          ['Say no, and that the goal is probably too hard for him.', 'That interprets data and questions the IEP. Share observations with the case manager.']),
+        D('Teamwork', '5.4', 'You realize the gaps happen because two of you each thought the other was recording. What now?',
+          ['Agree with the teacher and the para who records when.', 'You fixed the system without blaming anyone.'],
+          ['Start recording everything yourself from now on.', 'It is generous, but the confusion is still there on the day you are out.'],
+          ['Ask the other para to be more careful next time.', 'Neither of you was careless. The plan was unclear, so bring in the teacher.'],
+          ['Tell the principal that it was the other para’s turn.', 'Blame won’t fill the sheet, and it damages the team.']) ] },
+    { id: 'finn', after: 7, who: 'kid', kid: 'Finn', mood: 'worried', alert: 'Finn is losing his tokens', title: 'The token board',
+      intro: 'Finn earns tokens toward computer time. He has four of five. He pokes a classmate, and a lunch aide pulls two tokens off his board.',
+      qs: [
+        D('Following the plan', '9.3', 'His plan says that tokens are earned and never taken away. What do you do?',
+          ['Quietly tell the aide about the plan, and put them back.', 'You restored the plan as written, without a scene.'],
+          ['Put the tokens back once the aide has walked away.', 'Finn’s plan is back on track, but the aide will do it again tomorrow.'],
+          ['Leave it for now, and mention it to the teacher after lunch.', 'The teacher should know, but Finn’s plan is being broken now, and you can put it right.'],
+          ['Leave the tokens off, since he did poke someone.', 'It may seem fair, but it isn’t his plan. Taking tokens away can undo weeks of trust.']),
+        D('De-escalation', '9.4', 'Finn is red-faced and breathing hard. “It’s not FAIR!” What do you do?',
+          ['Give him space, show his calm-down card, and say little.', 'You are calm and quiet, and using his own tool. That is just right.'],
+          ['Tell him that you fixed it, so there is no need to be upset.', 'Good news, but his body hasn’t caught up yet. Let him settle first.'],
+          ['Explain why the aide took them and what he could do next time.', 'It is a good conversation for later. He can’t take it in now.'],
+          ['Warn him that he won’t earn the last one if he keeps yelling.', 'A threat adds fuel, and that isn’t how his plan works.']),
+        D('Dignity', '6.1', 'The aide says, in front of the table, “He always gets away with it.” What do you say?',
+          ['“Let’s talk about it away from the students.”', 'You protected Finn, and opened the door to a real conversation.'],
+          ['Nothing now, but tell the teacher what was said.', 'It is good to report. A calm redirect would also have protected Finn in the moment.'],
+          ['“He has a behavior plan, so the rules are different for him.”', 'That shares private information with the whole table.'],
+          ['“You shouldn’t have touched his board in the first place.”', 'You may be right, but adult conflict in front of students hurts them.']) ] }
+  ]
+};
+}
