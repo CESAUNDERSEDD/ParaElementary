@@ -393,5 +393,5 @@ document.addEventListener('scroll', cues, true); addEventListener('resize', cues
 // ---- Start ----
 let stored = null; try { stored = JSON.parse(localStorage.getItem(KEY)); } catch {}
 window.claude?.hot?.snapshot?.(() => G);
-load(stored); level(LV[G.grade] ? G.grade : 'k'); go(G.screen); connect();
+load(stored); level(LV[G.grade] ? G.grade : 'k'); go('title'); connect();   // always open on the landing page; progress is kept
 }
